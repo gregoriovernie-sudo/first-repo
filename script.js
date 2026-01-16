@@ -1,16 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const registerForm = document.querySelector('form');
+    const registerForm = document.getElementById("registerForm");
 
     if (registerForm) {
         registerForm.addEventListener('submit', (e) => {
             e.preventDefault();
 
-            const inputs = registerForm.querySelectorAll('input');
             const userData = {
-                fullName: inputs[0].value.trim(),
-                email: inputs[1].value.trim(),
-                password: inputs[2].value,
-                confirmPassword: inputs[3].value
+                fullName: document.getElementById("fullName").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                password: document.getElementById("password").value,
+                confirmPassword: document.getElementById("confirmPassword").value,
+                role: "User" // default role
             };
 
             registerUser(userData);
@@ -20,38 +20,99 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /**
  * Handle user registration
- * @param {Object} user
  */
 function registerUser(user) {
 
-    // Empty field check
     if (!user.fullName || !user.email || !user.password || !user.confirmPassword) {
         alert("Please fill in all fields.");
         return;
     }
 
-    // Password match check
     if (user.password !== user.confirmPassword) {
         alert("Passwords do not match!");
         return;
     }
 
-    // Get existing users
-    const existingUsers = JSON.parse(localStorage.getItem('users')) || [];
+    const existingUsers = getUsers();
 
-    // Duplicate email check
     const isDuplicate = existingUsers.some(u => u.email === user.email);
     if (isDuplicate) {
         alert("This email is already registered.");
         return;
     }
 
-    // Remove confirmPassword before saving
     const { confirmPassword, ...userToSave } = user;
-
     existingUsers.push(userToSave);
-    localStorage.setItem('users', JSON.stringify(existingUsers));
+    localStorage.setItem("users", JSON.stringify(existingUsers));
 
     alert("Registration successful!");
-    window.location.href = 'index.html';
+    window.location.href = "login.html";
 }
+
+
+document.addEventListener("DOMContentLoaded", initLogin);
+
+function initLogin() {
+    const loginForm = document.getElementById("loginForm");
+    if (!loginForm) return;
+
+    loginForm.addEventListener("submit", handleLogin);
+}
+
+function handleLogin(e) {
+    e.preventDefault();
+
+    const loginData = {
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+    };
+
+    if (!loginData.email || !loginData.password) {
+        alert("Please fill in all fields.");
+        return;
+    }
+
+    const users = getUsers();
+    const user = users.find(
+        u => u.email === loginData.email && u.password === loginData.password
+    );
+
+    if (!user) {
+        alert("Invalid email or password.");
+        return;
+    }
+
+    // SAVE LOGGED-IN USER
+    sessionStorage.setItem("currentUser", JSON.stringify(user));
+
+    alert("Login successful!");
+    window.location.href = "dashboard.html";
+}
+
+
+document.addEventListener("DOMContentLoaded", loadDashboard);
+
+function loadDashboard() {
+    const user = JSON.parse(sessionStorage.getItem("currentUser"));
+    if (!user) return;
+
+    const nameEl = document.getElementById("userName");
+    const emailEl = document.getElementById("userEmail");
+    const roleEl = document.getElementById("userRole");
+
+    if (nameEl) nameEl.textContent = user.fullName;
+    if (emailEl) emailEl.textContent = user.email;
+    if (roleEl) roleEl.textContent = user.role;
+}
+
+function logout() {
+    sessionStorage.removeItem("currentUser");
+    window.location.href = "login.html";
+}
+
+
+function getUsers() {
+    return JSON.parse(localStorage.getItem("users")) || [];
+}
+
+
